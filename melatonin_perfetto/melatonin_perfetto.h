@@ -187,6 +187,16 @@ namespace melatonin
         constexpr auto size = std::string_view (src).size(); // -1 to ignore the /0
         std::array<char, size> result {};
 
+        // GCC names our wrapper lambda without a return type, e.g.:
+        //   AudioProcessor::processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)::<lambda()>
+        // so the function name starts at the beginning and ends at the first (
+        if (std::string_view (src).find ("::<lambda(") != std::string_view::npos)
+        {
+            for (size_t i = 0; i < size && src[i] != '('; ++i)
+                result[i] = src[i];
+            return result;
+        }
+
         // loop through the source, building a new truncated array
         // see: https://stackoverflow.com/a/72627251
         for (size_t i = 0; i < size; ++i)
@@ -249,6 +259,12 @@ namespace melatonin
 
         // msvc example
         static_assert (strings_equal (compileTimePrettierFunction (WRAP_COMPILE_TIME_STRING ("void __cdecl AudioProcessor::processBlock::<lambda_1>::operator")), "AudioProcessor::processBlock"));
+
+        // gcc examples (gcc has no return type and the args can contain spaces)
+        static_assert (strings_equal (compileTimePrettierFunction (WRAP_COMPILE_TIME_STRING ("AudioProcessor::processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&)::<lambda()>")), "AudioProcessor::processBlock"));
+        static_assert (strings_equal (compileTimePrettierFunction (WRAP_COMPILE_TIME_STRING ("szudzikPair(int, int)::<lambda()>")), "szudzikPair"));
+        static_assert (strings_equal (compileTimePrettierFunction (WRAP_COMPILE_TIME_STRING ("paint()::<lambda()>")), "paint"));
+        static_assert (strings_equal (compileTimePrettierFunction (WRAP_COMPILE_TIME_STRING ("Synth<float>::render(int) const::<lambda()>")), "Synth<float>::render"));
     }
 }
 
