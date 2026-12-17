@@ -3,6 +3,8 @@
 #include <memory>
 #include <vector>
 #include <cstdlib>
+#include <iostream>
+#include <string_view>
 
 #if ! PERFETTO
 	#error PERFETTO must be 1 for this test!
@@ -35,8 +37,21 @@ int main (int, char**)
 
 	const auto dumpFile = tracingSession.endSession();
 
-	if (dumpFile.existsAsFile())
-		return EXIT_SUCCESS;
+	if (! dumpFile.existsAsFile())
+		return EXIT_FAILURE;
 
-	return EXIT_FAILURE;
+	// TRACE_DSP() should have named the slices after the function
+	// (GCC used to produce empty names or fragments like "int)")
+	juce::MemoryBlock trace;
+	dumpFile.loadFileAsData (trace);
+
+	const std::string_view traceBytes (static_cast<const char*> (trace.getData()), trace.getSize());
+
+	if (traceBytes.find ("szudzikPair") == std::string_view::npos)
+	{
+		std::cerr << "Trace file does not contain the function name szudzikPair" << std::endl;
+		return EXIT_FAILURE;
+	}
+
+	return EXIT_SUCCESS;
 }
